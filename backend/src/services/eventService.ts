@@ -1,7 +1,7 @@
 import { ConflictError } from '../errors/AppError';
 import type { EventRepository } from '../repositories/eventRepository';
 import type { Event } from '../types/event';
-import type { EventInput } from '../validation/eventSchemas';
+import type { EventInput, EventSearchInput } from '../validation/eventSchemas';
 
 export class EventService {
   constructor(
@@ -10,7 +10,12 @@ export class EventService {
   ) {}
 
   listUpcoming(): Event[] {
-    return this.events.findUpcoming(this.now().toISOString());
+    return this.events.search({ startsAfter: this.now().toISOString() });
+  }
+
+  /** Searches upcoming events only - events that have started can no longer be booked. */
+  search(filters: EventSearchInput): Event[] {
+    return this.events.search({ ...filters, startsAfter: this.now().toISOString() });
   }
 
   create(input: EventInput): Event {

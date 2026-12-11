@@ -23,3 +23,42 @@ export const eventSchema = z.object({
 });
 
 export type EventInput = z.infer<typeof eventSchema>;
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Query-string number, e.g. "?minPrice=500". */
+const queryNumber = (label: string) =>
+  z
+    .string()
+    .refine((value) => value.trim() !== '' && !Number.isNaN(Number(value)), `${label} must be a number`)
+    .transform(Number);
+
+/** Query-string date. A bare date like "2027-02-01" means the start of that day, or its end when `endOfDay` is set. */
+const queryDate = (endOfDay: boolean) =>
+  z
+    .string()
+    .refine((value) => !Number.isNaN(Date.parse(value)), 'must be a valid date')
+    .transform((value) =>
+      DATE_ONLY.test(value) && endOfDay
+        ? new Date(`${value}T23:59:59.999Z`).toISOString()
+        : new Date(value).toISOString(),
+    );
+
+export const eventSearchSchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    venue: z.string().trim().min(1).optional(),
+    category: z.enum(EVENT_CATEGORIES, { message: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}` }).optional(),
+    from: queryDate(false).optional(),
+    to: queryDate(true).optional(),
+    minPrice: queryNumber('minPrice').optional(),
+    maxPrice: queryNumber('maxPrice').optional(),
+  })
+  .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
+    message: 'minPrice cannot be greater than maxPrice',
+  })
+  .refine((q) => q.from === undefined || q.to === undefined || q.from <= q.to, {
+    message: '"from" date cannot be after "to" date',
+  });
+
+export type EventSearchInput = z.infer<typeof eventSearchSchema>;

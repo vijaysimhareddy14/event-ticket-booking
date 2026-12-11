@@ -28,6 +28,21 @@ const toEvent = (row: EventRow): Event => ({
   updatedAt: row.updated_at,
 });
 
+export interface EventSearchCriteria {
+  /** Only events whose start time is strictly after this ISO timestamp. */
+  startsAfter?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  from?: string;
+  to?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+/** Escapes % and _ so user input is matched literally inside a LIKE pattern. */
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
+
 export class EventRepository {
   constructor(private readonly db: DB) {}
 
@@ -47,11 +62,51 @@ export class EventRepository {
     return row && toEvent(row);
   }
 
-  /** Events that start after `afterIso`, soonest first. */
-  findUpcoming(afterIso: string): Event[] {
+  /**
+   * Finds events matching every given criterion, soonest first.
+   * Text filters are partial, case-insensitive matches; ranges are inclusive.
+   */
+  search(criteria: EventSearchCriteria): Event[] {
+    const where: string[] = [];
+    const params: Record<string, string | number> = {};
+
+    if (criteria.startsAfter) {
+      where.push('date_time > @startsAfter');
+      params.startsAfter = criteria.startsAfter;
+    }
+    if (criteria.name) {
+      where.push("name LIKE @name ESCAPE '\\'");
+      params.name = `%${escapeLike(criteria.name)}%`;
+    }
+    if (criteria.venue) {
+      where.push("venue LIKE @venue ESCAPE '\\'");
+      params.venue = `%${escapeLike(criteria.venue)}%`;
+    }
+    if (criteria.category) {
+      where.push('category = @category');
+      params.category = criteria.category;
+    }
+    if (criteria.from) {
+      where.push('date_time >= @from');
+      params.from = criteria.from;
+    }
+    if (criteria.to) {
+      where.push('date_time <= @to');
+      params.to = criteria.to;
+    }
+    if (criteria.minPrice !== undefined) {
+      where.push('price >= @minPrice');
+      params.minPrice = criteria.minPrice;
+    }
+    if (criteria.maxPrice !== undefined) {
+      where.push('price <= @maxPrice');
+      params.maxPrice = criteria.maxPrice;
+    }
+
+    const whereClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const rows = this.db
-      .prepare('SELECT * FROM events WHERE date_time > ? ORDER BY date_time ASC, id ASC')
-      .all(afterIso) as EventRow[];
+      .prepare(`SELECT * FROM events ${whereClause} ORDER BY date_time ASC, id ASC`)
+      .all(params) as EventRow[];
     return rows.map(toEvent);
   }
 
