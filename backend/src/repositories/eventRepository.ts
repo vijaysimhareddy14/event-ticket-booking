@@ -47,6 +47,14 @@ export class EventRepository {
     return row && toEvent(row);
   }
 
+  /** Events that start after `afterIso`, soonest first. */
+  findUpcoming(afterIso: string): Event[] {
+    const rows = this.db
+      .prepare('SELECT * FROM events WHERE date_time > ? ORDER BY date_time ASC, id ASC')
+      .all(afterIso) as EventRow[];
+    return rows.map(toEvent);
+  }
+
   findByCode(code: string): Event | undefined {
     const row = this.db.prepare('SELECT * FROM events WHERE code = ?').get(code) as EventRow | undefined;
     return row && toEvent(row);

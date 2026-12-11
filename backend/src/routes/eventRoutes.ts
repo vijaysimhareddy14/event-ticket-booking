@@ -8,7 +8,7 @@ export function eventRoutes(events: EventService) {
   const router = Router();
 
   router.get('/', (_req, res) => {
-    res.json({ events: [] });
+    res.json({ events: events.listUpcoming() });
   });
 
   router.post('/', requireAdmin, (req, res) => {

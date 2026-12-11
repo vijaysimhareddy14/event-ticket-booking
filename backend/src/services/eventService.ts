@@ -4,7 +4,14 @@ import type { Event } from '../types/event';
 import type { EventInput } from '../validation/eventSchemas';
 
 export class EventService {
-  constructor(private readonly events: EventRepository) {}
+  constructor(
+    private readonly events: EventRepository,
+    private readonly now: () => Date,
+  ) {}
+
+  listUpcoming(): Event[] {
+    return this.events.findUpcoming(this.now().toISOString());
+  }
 
   create(input: EventInput): Event {
     this.assertCodeIsFree(input.code);
