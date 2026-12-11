@@ -1,4 +1,4 @@
-import { ValidationError } from '../errors/AppError';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors/AppError';
 import type { BookingRepository } from '../repositories/bookingRepository';
 import type { EventRepository } from '../repositories/eventRepository';
 import type { Booking, BookingWithEvent } from '../types/booking';
@@ -38,6 +38,30 @@ export class BookingService {
         bookedAt: this.now().toISOString(),
       });
     });
+  }
+
+  /** Only the user who made a booking may cancel it, and only before the event starts. */
+  cancel(userId: number, bookingId: number): Booking {
+    const booking = this.bookings.findById(bookingId);
+    if (!booking) {
+      throw new NotFoundError(`Booking ${bookingId} was not found`);
+    }
+    if (booking.userId !== userId) {
+      throw new ForbiddenError('You can only cancel your own bookings');
+    }
+    if (booking.status === 'cancelled') {
+      throw new ConflictError('This booking is already cancelled');
+    }
+    this.assertNotStarted(this.eventService.getById(booking.eventId), 'cancelled');
+
+    this.transaction(() => {
+      // The status check inside markCancelled stops a double cancel from returning seats twice.
+      if (!this.bookings.markCancelled(bookingId, this.now().toISOString())) {
+        throw new ConflictError('This booking is already cancelled');
+      }
+      this.events.releaseSeats(booking.eventId, booking.tickets);
+    });
+    return this.bookings.findById(bookingId)!;
   }
 
   listForUser(userId: number): BookingWithEvent[] {

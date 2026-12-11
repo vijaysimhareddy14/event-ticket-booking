@@ -50,6 +50,30 @@ export class BookingRepository {
     return row && toBooking(row);
   }
 
+  /** Flips a confirmed booking to cancelled. Returns false if it was not confirmed (already cancelled). */
+  markCancelled(id: number, cancelledAt: string): boolean {
+    return (
+      this.db
+        .prepare(
+          `UPDATE bookings SET status = 'cancelled', cancelled_at = @cancelledAt
+           WHERE id = @id AND status = 'confirmed'`,
+        )
+        .run({ id, cancelledAt }).changes > 0
+    );
+  }
+
+  countConfirmedForEvent(eventId: number): number {
+    const row = this.db
+      .prepare("SELECT COUNT(*) AS count FROM bookings WHERE event_id = ? AND status = 'confirmed'")
+      .get(eventId) as { count: number };
+    return row.count;
+  }
+
+  /** Removes the (cancelled) booking history of an event that is being deleted. */
+  deleteForEvent(eventId: number): void {
+    this.db.prepare('DELETE FROM bookings WHERE event_id = ?').run(eventId);
+  }
+
   /** A user's bookings with event details, most recent first. */
   findByUser(userId: number): BookingWithEvent[] {
     const rows = this.db

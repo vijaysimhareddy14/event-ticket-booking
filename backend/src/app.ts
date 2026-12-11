@@ -27,15 +27,11 @@ export interface AppDependencies {
 export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependencies) {
   const users = new UserRepository(db);
   const authService = new AuthService(users, jwtSecret);
+  const transaction = <T>(work: () => T): T => db.transaction(work)();
   const eventRepository = new EventRepository(db);
-  const eventService = new EventService(eventRepository, now);
-  const bookingService = new BookingService(
-    new BookingRepository(db),
-    eventRepository,
-    eventService,
-    (work) => db.transaction(work)(),
-    now,
-  );
+  const bookingRepository = new BookingRepository(db);
+  const eventService = new EventService(eventRepository, bookingRepository, transaction, now);
+  const bookingService = new BookingService(bookingRepository, eventRepository, eventService, transaction, now);
 
   const app = express();
   app.use(cors());

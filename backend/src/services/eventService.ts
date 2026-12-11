@@ -1,11 +1,14 @@
 import { ConflictError, NotFoundError } from '../errors/AppError';
 import type { EventRepository } from '../repositories/eventRepository';
+import type { BookingRepository } from '../repositories/bookingRepository';
 import type { Event } from '../types/event';
 import type { EventInput, EventSearchInput, EventUpdateInput } from '../validation/eventSchemas';
 
 export class EventService {
   constructor(
     private readonly events: EventRepository,
+    private readonly bookings: BookingRepository,
+    private readonly transaction: <T>(work: () => T) => T,
     private readonly now: () => Date,
   ) {}
 
@@ -29,9 +32,19 @@ export class EventService {
     return this.events.update(id, changes)!;
   }
 
+  /** Events with confirmed bookings can't be deleted - those bookings must be cancelled first. */
   delete(id: number): void {
     this.getById(id);
-    this.events.delete(id);
+    const confirmed = this.bookings.countConfirmedForEvent(id);
+    if (confirmed > 0) {
+      throw new ConflictError(
+        `This event still has ${confirmed} confirmed bookings. Cancel them before deleting the event.`,
+      );
+    }
+    this.transaction(() => {
+      this.bookings.deleteForEvent(id);
+      this.events.delete(id);
+    });
   }
 
   addSeats(id: number, seats: number): Event {
