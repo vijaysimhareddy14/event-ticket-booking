@@ -15,7 +15,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           </p>
           <p className="mt-4 max-w-sm text-stone-400">Concerts, conferences, matches and plays. Find them, book them, and keep every ticket in one place.</p>
         </div>
-        <div aria-hidden className="absolute -right-24 bottom-24 rotate-[-12deg] space-y-4 opacity-90">
+        <div aria-hidden className="absolute -right-20 top-32 rotate-[-12deg] space-y-4 opacity-90">
           {['bg-rose-500', 'bg-sky-600', 'bg-amber-500'].map((color, i) => (
             <div key={color} className="flex h-24 w-96 overflow-hidden rounded-2xl bg-white/95 shadow-2xl" style={{ marginLeft: i * 40 }}>
               <div className="flex-1 space-y-2 p-4">

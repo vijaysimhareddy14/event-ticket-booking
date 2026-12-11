@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { api, type EventFilters } from '../api/endpoints'
 import { ApiError } from '../api/client'
 import type { EventItem } from '../api/types'
@@ -19,7 +18,6 @@ type AdminDialog =
 export function EventsPage() {
   const { token, isAdmin, logout } = useAuth()
   const toast = useToast()
-  const navigate = useNavigate()
   const [events, setEvents] = useState<EventItem[]>([])
   const [filters, setFilters] = useState<EventFilters | null>(null)
   const [loading, setLoading] = useState(true)
@@ -81,9 +79,6 @@ export function EventsPage() {
           <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">What's on</h1>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => navigate('/bookings')} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-700 ring-1 ring-stone-900/10 hover:bg-white sm:hidden">
-            My Bookings
-          </button>
           {isAdmin && (
             <button type="button" onClick={() => setDialog({ kind: 'create' })} className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#ff5a36]">
               + New event
