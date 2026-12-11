@@ -16,6 +16,8 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 export interface AppDependencies {
   db: DB;
   jwtSecret: string;
+  jwtExpiresIn?: string;
+  corsOrigin?: string;
   /** Injectable clock so time-based rules can be tested deterministically. */
   now?: () => Date;
 }
@@ -24,9 +26,15 @@ export interface AppDependencies {
  * Builds the Express application with all its dependencies wired together.
  * Kept separate from server.ts so tests can exercise the app without opening a port.
  */
-export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependencies) {
+export function createApp({
+  db,
+  jwtSecret,
+  jwtExpiresIn = '1d',
+  corsOrigin = '*',
+  now = () => new Date(),
+}: AppDependencies) {
   const users = new UserRepository(db);
-  const authService = new AuthService(users, jwtSecret);
+  const authService = new AuthService(users, jwtSecret, jwtExpiresIn);
   const transaction = transactionFor(db);
   const eventRepository = new EventRepository(db);
   const bookingRepository = new BookingRepository(db);
@@ -34,8 +42,12 @@ export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependen
   const bookingService = new BookingService(bookingRepository, eventRepository, eventService, transaction, now);
 
   const app = express();
-  app.use(cors());
+  app.use(cors({ origin: corsOrigin }));
   app.use(express.json());
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
 
   app.use('/api/auth', authRoutes(authService));
 
