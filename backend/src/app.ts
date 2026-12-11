@@ -3,6 +3,8 @@ import cors from 'cors';
 import type { DB } from './db/database';
 import { UserRepository } from './repositories/userRepository';
 import { AuthService } from './services/authService';
+import { EventRepository } from './repositories/eventRepository';
+import { EventService } from './services/eventService';
 import { authRoutes } from './routes/authRoutes';
 import { eventRoutes } from './routes/eventRoutes';
 import { authenticate } from './middleware/auth';
@@ -22,6 +24,7 @@ export interface AppDependencies {
 export function createApp({ db, jwtSecret }: AppDependencies) {
   const users = new UserRepository(db);
   const authService = new AuthService(users, jwtSecret);
+  const eventService = new EventService(new EventRepository(db));
 
   const app = express();
   app.use(cors());
@@ -31,7 +34,7 @@ export function createApp({ db, jwtSecret }: AppDependencies) {
 
   // Event and booking routes are only available to logged-in users.
   const requireAuth = authenticate(jwtSecret);
-  app.use('/api/events', requireAuth, eventRoutes());
+  app.use('/api/events', requireAuth, eventRoutes(eventService));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
