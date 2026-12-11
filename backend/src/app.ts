@@ -4,6 +4,8 @@ import type { DB } from './db/database';
 import { UserRepository } from './repositories/userRepository';
 import { AuthService } from './services/authService';
 import { authRoutes } from './routes/authRoutes';
+import { eventRoutes } from './routes/eventRoutes';
+import { authenticate } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
 export interface AppDependencies {
@@ -26,6 +28,10 @@ export function createApp({ db, jwtSecret }: AppDependencies) {
   app.use(express.json());
 
   app.use('/api/auth', authRoutes(authService));
+
+  // Event and booking routes are only available to logged-in users.
+  const requireAuth = authenticate(jwtSecret);
+  app.use('/api/events', requireAuth, eventRoutes());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
