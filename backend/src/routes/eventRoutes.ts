@@ -1,10 +1,12 @@
 import { Router } from 'express';
-import { requireAdmin } from '../middleware/auth';
+import { currentUser, requireAdmin } from '../middleware/auth';
+import type { BookingService } from '../services/bookingService';
+import { bookTicketsSchema } from '../validation/bookingSchemas';
 import type { EventService } from '../services/eventService';
 import { eventSchema, eventSearchSchema, eventUpdateSchema, idParamSchema } from '../validation/eventSchemas';
 import { validate } from '../validation/validate';
 
-export function eventRoutes(events: EventService) {
+export function eventRoutes(events: EventService, bookings: BookingService) {
   const router = Router();
 
   router.get('/', (_req, res) => {
@@ -31,6 +33,13 @@ export function eventRoutes(events: EventService) {
     const { id } = validate(idParamSchema, req.params);
     events.delete(id);
     res.status(204).end();
+  });
+
+  router.post('/:id/book', (req, res) => {
+    const { id } = validate(idParamSchema, req.params);
+    const { tickets } = validate(bookTicketsSchema, req.body);
+    const booking = bookings.book(currentUser(res).userId, id, tickets);
+    res.status(201).json({ booking });
   });
 
   return router;

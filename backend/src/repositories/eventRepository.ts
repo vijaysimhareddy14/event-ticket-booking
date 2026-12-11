@@ -76,6 +76,19 @@ export class EventRepository {
     return this.findById(id);
   }
 
+  /**
+   * Atomically takes seats, but only if enough are left.
+   * Doing the check inside the UPDATE means two simultaneous bookings can never oversell.
+   * Returns true when the seats were taken.
+   */
+  takeSeats(id: number, seats: number): boolean {
+    return (
+      this.db
+        .prepare('UPDATE events SET seats_available = seats_available - @seats WHERE id = @id AND seats_available >= @seats')
+        .run({ id, seats }).changes > 0
+    );
+  }
+
   /** Returns true when a row was actually deleted. */
   delete(id: number): boolean {
     return this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes > 0;
