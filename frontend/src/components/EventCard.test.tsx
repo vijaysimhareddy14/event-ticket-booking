@@ -48,7 +48,7 @@ describe('EventCard', () => {
 
     await user.click(more)
 
-    expect(screen.getByLabelText(/tickets/i)).toHaveTextContent('2')
+    expect(screen.getByLabelText('Tickets')).toHaveTextContent('2')
     expect(more).toBeDisabled()
   })
 
