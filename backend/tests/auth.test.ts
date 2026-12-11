@@ -1,5 +1,6 @@
 import request from 'supertest';
-import { buildTestApp } from './helpers';
+import jwt from 'jsonwebtoken';
+import { buildTestApp, TEST_JWT_SECRET } from './helpers';
 
 describe('POST /api/auth/register', () => {
   it('creates a user and returns 201 without exposing the password', async () => {
@@ -39,5 +40,42 @@ describe('POST /api/auth/register - validation', () => {
     const res = await request(app).post('/api/auth/register').send(body);
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(message);
+  });
+});
+
+describe('POST /api/auth/login', () => {
+  const credentials = { email: 'jay@test.com', password: 'secret123' };
+
+  async function registeredApp() {
+    const { app } = buildTestApp();
+    await request(app).post('/api/auth/register').send({ name: 'Jay', ...credentials });
+    return app;
+  }
+
+  it('returns a JWT and the user for valid credentials', async () => {
+    const app = await registeredApp();
+
+    const res = await request(app).post('/api/auth/login').send(credentials);
+
+    expect(res.status).toBe(200);
+    expect(typeof res.body.token).toBe('string');
+    const payload = jwt.verify(res.body.token, TEST_JWT_SECRET) as jwt.JwtPayload;
+    expect(payload.role).toBe('user');
+    expect(res.body.user.email).toBe('jay@test.com');
+    expect(res.body.user.passwordHash).toBeUndefined();
+  });
+
+  it('rejects a wrong password with 401', async () => {
+    const app = await registeredApp();
+    const res = await request(app).post('/api/auth/login').send({ ...credentials, password: 'wrong-pass' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/invalid email or password/i);
+  });
+
+  it('rejects an unknown email with the same 401 message', async () => {
+    const app = await registeredApp();
+    const res = await request(app).post('/api/auth/login').send({ ...credentials, email: 'nobody@test.com' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/invalid email or password/i);
   });
 });
