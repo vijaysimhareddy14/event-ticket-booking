@@ -89,6 +89,13 @@ export class EventRepository {
     );
   }
 
+  /** Gives seats back or adds new ones. */
+  releaseSeats(id: number, seats: number): void {
+    this.db
+      .prepare('UPDATE events SET seats_available = seats_available + @seats, updated_at = @now WHERE id = @id')
+      .run({ id, seats, now: new Date().toISOString() });
+  }
+
   /** Returns true when a row was actually deleted. */
   delete(id: number): boolean {
     return this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes > 0;

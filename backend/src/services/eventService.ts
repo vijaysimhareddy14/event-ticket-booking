@@ -34,6 +34,12 @@ export class EventService {
     this.events.delete(id);
   }
 
+  addSeats(id: number, seats: number): Event {
+    this.getById(id);
+    this.events.releaseSeats(id, seats);
+    return this.getById(id);
+  }
+
   getById(id: number): Event {
     const event = this.events.findById(id);
     if (!event) throw new NotFoundError(`Event ${id} was not found`);

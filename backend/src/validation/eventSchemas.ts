@@ -76,3 +76,10 @@ export type EventUpdateInput = z.infer<typeof eventUpdateSchema>;
 export const idParamSchema = z.object({
   id: z.coerce.number({ message: 'id must be a number' }).int('id must be a whole number').positive('id must be positive'),
 });
+
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ message: 'seats must be a number' })
+    .int('seats must be a whole number')
+    .min(1, 'seats must be at least 1'),
+});

@@ -3,7 +3,13 @@ import { currentUser, requireAdmin } from '../middleware/auth';
 import type { BookingService } from '../services/bookingService';
 import { bookTicketsSchema } from '../validation/bookingSchemas';
 import type { EventService } from '../services/eventService';
-import { eventSchema, eventSearchSchema, eventUpdateSchema, idParamSchema } from '../validation/eventSchemas';
+import {
+  addSeatsSchema,
+  eventSchema,
+  eventSearchSchema,
+  eventUpdateSchema,
+  idParamSchema,
+} from '../validation/eventSchemas';
 import { validate } from '../validation/validate';
 
 export function eventRoutes(events: EventService, bookings: BookingService) {
@@ -40,6 +46,12 @@ export function eventRoutes(events: EventService, bookings: BookingService) {
     const { tickets } = validate(bookTicketsSchema, req.body);
     const booking = bookings.book(currentUser(res).userId, id, tickets);
     res.status(201).json({ booking });
+  });
+
+  router.post('/:id/add-seats', requireAdmin, (req, res) => {
+    const { id } = validate(idParamSchema, req.params);
+    const { seats } = validate(addSeatsSchema, req.body);
+    res.json({ event: events.addSeats(id, seats) });
   });
 
   return router;
