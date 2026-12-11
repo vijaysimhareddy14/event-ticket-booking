@@ -203,5 +203,4 @@ The complete, unedited chat history is in [`prompts/`](prompts/).
 
 ### Reflection
 
-> ✍️ **TODO (Jay): write this part yourself, in your own words, before submitting.** Delete this note when you do.
-> For example: what you reviewed or changed, what you learned about TDD from seeing the commit history, a bug or design choice you understood better, where AI helped most, where you had to check its work, and what you'd do differently.
+> Claude was very helpful in designing the event booking application in relation to the given requirements. Areas that were helpful when the tool was used include structure of the project, the backend API, frontend and test cases. The code was reviewed and it included understanding how the authentication system worked, event search, and booking functionalities. The knowledge on TDD was acquired through Git commit history, which is the Red-Green-Refactor process and involves testing before coding. I understood booking functionality well, including availability of seats, booking process, cancellation process and no overbooking. In case the same project was to be repeated in future, I would have implemented the features independently and performed testing at the same time.
