@@ -17,9 +17,9 @@ export interface AppDependencies {
  * Builds the Express application with all its dependencies wired together.
  * Kept separate from server.ts so tests can exercise the app without opening a port.
  */
-export function createApp({ db }: AppDependencies) {
+export function createApp({ db, jwtSecret }: AppDependencies) {
   const users = new UserRepository(db);
-  const authService = new AuthService(users);
+  const authService = new AuthService(users, jwtSecret);
 
   const app = express();
   app.use(cors());
