@@ -29,7 +29,7 @@ describe('apiRequest', () => {
   it("throws an ApiError carrying the server's message and status", async () => {
     mockFetch(409, { error: 'This booking is already cancelled' })
 
-    const error = await apiRequest('/api/bookings/1/cancel', { method: 'POST' }).catch((e) => e)
+    const error = (await apiRequest('/api/bookings/1/cancel', { method: 'POST' }).catch((e) => e)) as ApiError
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error.status).toBe(409)

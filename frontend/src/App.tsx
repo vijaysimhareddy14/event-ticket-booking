@@ -3,6 +3,9 @@ import { AuthProvider, useAuth } from './auth/AuthContext'
 import { Layout } from './components/Layout'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { EventsPage } from './pages/EventsPage'
+import { MyBookingsPage } from './pages/MyBookingsPage'
+import { ToastProvider } from './components/Toast'
 
 function AnonymousOnly({ children }: { children: React.ReactElement }) {
   const { user } = useAuth()
@@ -12,16 +15,19 @@ function AnonymousOnly({ children }: { children: React.ReactElement }) {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>
         <Routes>
           <Route path="/login" element={<AnonymousOnly><LoginPage /></AnonymousOnly>} />
           <Route path="/register" element={<AnonymousOnly><RegisterPage /></AnonymousOnly>} />
           <Route element={<Layout />}>
-            <Route index element={<p>Events coming soon</p>} />
+            <Route index element={<EventsPage />} />
+            <Route path="/bookings" element={<MyBookingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
+        </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   )
 }
