@@ -62,3 +62,17 @@ export const eventSearchSchema = z
   });
 
 export type EventSearchInput = z.infer<typeof eventSearchSchema>;
+
+/** For updates: any subset of event fields, but at least one. */
+export const eventUpdateSchema = eventSchema
+  .partial()
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: 'Provide at least one field to update',
+  });
+
+export type EventUpdateInput = z.infer<typeof eventUpdateSchema>;
+
+/** Route parameter ids such as /api/events/:id. */
+export const idParamSchema = z.object({
+  id: z.coerce.number({ message: 'id must be a number' }).int('id must be a whole number').positive('id must be positive'),
+});

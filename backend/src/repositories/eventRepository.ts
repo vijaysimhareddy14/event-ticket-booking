@@ -1,6 +1,6 @@
 import type { DB } from '../db/database';
 import type { Event, EventCategory } from '../types/event';
-import type { EventInput } from '../validation/eventSchemas';
+import type { EventInput, EventUpdateInput } from '../validation/eventSchemas';
 
 interface EventRow {
   id: number;
@@ -43,6 +43,9 @@ export interface EventSearchCriteria {
 /** Escapes % and _ so user input is matched literally inside a LIKE pattern. */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
+const stripUndefined = <T extends object>(obj: T) =>
+  Object.fromEntries(Object.entries(obj).filter(([, value]) => value !== undefined)) as Partial<T>;
+
 export class EventRepository {
   constructor(private readonly db: DB) {}
 
@@ -55,6 +58,27 @@ export class EventRepository {
       )
       .run({ ...input, now });
     return this.findById(Number(result.lastInsertRowid))!;
+  }
+
+  /** Applies only the fields present in `changes`. */
+  update(id: number, changes: EventUpdateInput): Event | undefined {
+    const current = this.findById(id);
+    if (!current) return undefined;
+    const next = { ...current, ...stripUndefined(changes), updatedAt: new Date().toISOString() };
+    this.db
+      .prepare(
+        `UPDATE events
+         SET code = @code, name = @name, venue = @venue, category = @category, date_time = @dateTime,
+             price = @price, seats_available = @seatsAvailable, updated_at = @updatedAt
+         WHERE id = @id`,
+      )
+      .run(next);
+    return this.findById(id);
+  }
+
+  /** Returns true when a row was actually deleted. */
+  delete(id: number): boolean {
+    return this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes > 0;
   }
 
   findById(id: number): Event | undefined {

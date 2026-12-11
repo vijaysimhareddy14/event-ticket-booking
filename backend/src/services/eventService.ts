@@ -1,7 +1,7 @@
-import { ConflictError } from '../errors/AppError';
+import { ConflictError, NotFoundError } from '../errors/AppError';
 import type { EventRepository } from '../repositories/eventRepository';
 import type { Event } from '../types/event';
-import type { EventInput, EventSearchInput } from '../validation/eventSchemas';
+import type { EventInput, EventSearchInput, EventUpdateInput } from '../validation/eventSchemas';
 
 export class EventService {
   constructor(
@@ -21,6 +21,23 @@ export class EventService {
   create(input: EventInput): Event {
     this.assertCodeIsFree(input.code);
     return this.events.create(input);
+  }
+
+  update(id: number, changes: EventUpdateInput): Event {
+    this.getById(id);
+    if (changes.code !== undefined) this.assertCodeIsFree(changes.code, id);
+    return this.events.update(id, changes)!;
+  }
+
+  delete(id: number): void {
+    this.getById(id);
+    this.events.delete(id);
+  }
+
+  getById(id: number): Event {
+    const event = this.events.findById(id);
+    if (!event) throw new NotFoundError(`Event ${id} was not found`);
+    return event;
   }
 
   /** Event codes are unique (case-insensitive). `exceptId` lets an event keep its own code on update. */
