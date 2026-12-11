@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import type { DB } from './db/database';
+import { transactionFor, type DB } from './db/database';
 import { UserRepository } from './repositories/userRepository';
 import { AuthService } from './services/authService';
 import { EventRepository } from './repositories/eventRepository';
@@ -27,7 +27,7 @@ export interface AppDependencies {
 export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependencies) {
   const users = new UserRepository(db);
   const authService = new AuthService(users, jwtSecret);
-  const transaction = <T>(work: () => T): T => db.transaction(work)();
+  const transaction = transactionFor(db);
   const eventRepository = new EventRepository(db);
   const bookingRepository = new BookingRepository(db);
   const eventService = new EventService(eventRepository, bookingRepository, transaction, now);

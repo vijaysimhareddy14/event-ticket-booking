@@ -4,9 +4,7 @@ import type { EventRepository } from '../repositories/eventRepository';
 import type { Booking, BookingWithEvent } from '../types/booking';
 import type { Event } from '../types/event';
 import type { EventService } from './eventService';
-
-/** Runs the given function inside a single database transaction. */
-export type Transaction = <T>(work: () => T) => T;
+import type { Transaction } from '../db/database';
 
 /** Rounds to paise so totals like 3 x 33.33 don't come out as 99.98999. */
 const roundMoney = (amount: number) => Math.round(amount * 100) / 100;

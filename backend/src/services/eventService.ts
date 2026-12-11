@@ -1,6 +1,7 @@
 import { ConflictError, NotFoundError } from '../errors/AppError';
 import type { EventRepository } from '../repositories/eventRepository';
 import type { BookingRepository } from '../repositories/bookingRepository';
+import type { Transaction } from '../db/database';
 import type { Event } from '../types/event';
 import type { EventInput, EventSearchInput, EventUpdateInput } from '../validation/eventSchemas';
 
@@ -8,7 +9,7 @@ export class EventService {
   constructor(
     private readonly events: EventRepository,
     private readonly bookings: BookingRepository,
-    private readonly transaction: <T>(work: () => T) => T,
+    private readonly transaction: Transaction,
     private readonly now: () => Date,
   ) {}
 

@@ -4,6 +4,14 @@ import path from 'path';
 
 export type DB = Database.Database;
 
+/** Runs `work` inside a single database transaction and returns its result. */
+export type Transaction = <T>(work: () => T) => T;
+
+export const transactionFor =
+  (db: DB): Transaction =>
+  (work) =>
+    db.transaction(work)();
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
